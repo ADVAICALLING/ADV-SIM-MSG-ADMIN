@@ -1,0 +1,2 @@
+rootProject.name = "ADV_SUPER_FAST_SMS"
+include ':app'

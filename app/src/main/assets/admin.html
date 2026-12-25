@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADV SIM MSG ADMIN</title><style>
+*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}body{margin:0;background:#eef2f7;color:#1c2b3a;padding-bottom:30px}
+.top{background:linear-gradient(120deg,#04263f,#075e9e 60%,#0a86c9);color:#fff;padding:24px 20px 50px}
+.top h1{margin:0;font-size:22px}.top p{margin:4px 0 0;opacity:.9;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:-34px 14px 4px}
+.stat{background:#fff;border-radius:16px;padding:15px 4px;text-align:center;box-shadow:0 8px 20px #04263f1f}
+.stat b{display:block;font-size:26px}.stat span{font-size:11px;color:#72808e;font-weight:bold}
+.card{background:#fff;border-radius:18px;padding:18px;margin:14px;box-shadow:0 6px 20px #04263f14}
+.card h3{margin:0 0 10px;color:#04263f}label{font-size:13px;font-weight:bold;color:#43586b}
+input,select{width:100%;padding:14px;border:2px solid #e2eaf1;background:#f7fafc;border-radius:12px;font-size:16px;margin:6px 0 10px}
+button{width:100%;padding:15px;border:0;border-radius:13px;color:#fff;font-size:16px;font-weight:bold;margin:6px 0;background:linear-gradient(120deg,#12994a,#1db954)}
+.blue{background:linear-gradient(120deg,#075e9e,#0a86c9)}.red{background:linear-gradient(120deg,#c62828,#e53935)}
+.orange{background:linear-gradient(120deg,#ef7d00,#f59e0b)}.grey{background:#e8eef3;color:#43586b}
+.user{border:2px solid #e6eef4;border-radius:16px;padding:15px;margin:11px 0}
+.badge{float:right;padding:4px 11px;border-radius:20px;font-size:12px;font-weight:bold}
+.on{background:#dcf8e3;color:#12994a}.off{background:#fde3e3;color:#c62828}
+.muted{color:#72808e;font-size:14px}.row{display:flex;gap:8px}.row>*{flex:1}
+#msg{margin:14px;padding:14px;border-radius:13px;background:#fff;font-weight:bold;display:none}
+</style></head><body>
+<div id="pinBox" style="position:fixed;inset:0;background:#eef4f8;z-index:99;padding:24px">
+<div class="card" style="margin-top:60px;text-align:center"><h3>🔐 ADV SIM MSG ADMIN</h3>
+<p class="muted">Admin PIN daalo</p><input id="pinIn" type="password" inputmode="numeric" placeholder="PIN">
+<button onclick="checkPin()">Kholo</button></div></div>
+<div class="top"><h1>ADV SIM MSG ADMIN</h1><p>ADV SUPER FAST ADVERTISEMENT COMPANY</p></div>
+<div class="stats"><div class="stat"><b id="stTotal">0</b><span>Total</span></div>
+<div class="stat"><b id="stOn" style="color:#12994a">0</b><span>Active</span></div>
+<div class="stat"><b id="stOff" style="color:#c62828">0</b><span>Band</span></div></div>
+<div id="msg"></div>
+<div class="card"><h3>➕ Naya Customer / Licence</h3>
+<label>Customer ka naam</label><input id="fName" placeholder="Naam">
+<label>Mobile number</label><input id="fMobile" type="tel" placeholder="10 ank ka number">
+<label>Device Code (customer app se)</label><input id="fDevice" placeholder="ADV-123456">
+<label>Validity</label><select id="fDays">
+<option value="30">1 Mahina</option><option value="60">2 Mahina</option>
+<option value="90">3 Mahina</option><option value="180">6 Mahina</option>
+<option value="365">1 Saal</option></select>
+<label>Price (Rs)</label><input id="fPrice" type="number" placeholder="500">
+<button onclick="addCustomer()">✅ Activate Karo</button></div>
+<div class="card"><h3>👥 Sare Customer</h3>
+<input id="search" placeholder="🔍 Naam / mobile / code khojo" oninput="render()">
+<button class="blue" onclick="load()">🔄 Dobara Load Karo</button><div id="list"></div></div>
+<script>
+let cfg={gist:'',token:'',pin:'1234'};try{cfg=JSON.parse(Android.getConfig())}catch(e){}
+let customers=[];
+function checkPin(){if(pinIn.value===cfg.pin){pinBox.style.display='none';load()}else alert('Galat PIN')}
+function show(t,ok){msg.style.display='block';msg.innerText=t;msg.style.color=ok?'#12994a':'#c62828'}
+function expiry(days){let d=new Date();d.setDate(d.getDate()+ +days);return d.toISOString().slice(0,10)}
+async function load(){
+ if(!cfg.gist)return show('❌ Gist ID nahi mili. GitHub Secret me GIST_ID dala hai kya, check karo',0);
+ try{let r=await fetch('https://api.github.com/gists/'+cfg.gist+'?t='+Date.now());
+  let j=await r.json();customers=JSON.parse(j.files['licence.json'].content).customers||[];
+  render();show('✅ Register load ho gaya',1);
+ }catch(e){show('❌ Load nahi hua: '+e.message,0)}}
+async function save(){
+ if(!cfg.token)return show('❌ Token nahi mila. Admin repo ke Secret me ADMIN_TOKEN dala hai kya',0);
+ try{let r=await fetch('https://api.github.com/gists/'+cfg.gist,{method:'PATCH',
+  headers:{'Authorization':'Bearer '+cfg.token,'Content-Type':'application/json'},
+  body:JSON.stringify({files:{'licence.json':{content:JSON.stringify({customers},null,2)}}})});
+  if(!r.ok)throw new Error('GitHub ne mana kiya '+r.status);
+  render();show('✅ Save ho gaya, customer ko 20 second me mil jayega',1);return true;
+ }catch(e){show('❌ Save nahi hua: '+e.message,0);return false}}
+async function addCustomer(){
+ let name=fName.value.trim(),mobile=fMobile.value.replace(/\D/g,'').slice(-10),device=fDevice.value.trim().toUpperCase();
+ if(!name||mobile.length<10||!device)return alert('Naam, sahi mobile aur Device Code teeno bharo');
+ let old=customers.find(c=>c.device===device);
+ if(old){old.name=name;old.mobile=mobile;old.status='ACTIVE';old.expiry=expiry(fDays.value);old.price=fPrice.value}
+ else customers.unshift({name,mobile,device,key:'ADV-'+Math.random().toString(36).slice(2,8).toUpperCase(),
+  status:'ACTIVE',expiry:expiry(fDays.value),price:fPrice.value,limit:200});
+ if(await save()){fName.value=fMobile.value=fDevice.value=fPrice.value=''}}
+async function setStatus(i,s){customers[i].status=s;await save()}
+async function renew(i){let d=prompt('Kitne din badhau? 30 / 60 / 365','30');if(!d)return;
+ customers[i].expiry=expiry(d);customers[i].status='ACTIVE';await save()}
+async function resetDevice(i){let d=prompt('Naya Device Code daalo');if(!d)return;
+ customers[i].device=d.trim().toUpperCase();await save()}
+async function del(i){if(confirm(customers[i].name+' ko hata du?')){customers.splice(i,1);await save()}}
+function render(){
+ stTotal.innerText=customers.length;
+ stOn.innerText=customers.filter(c=>c.status==='ACTIVE').length;
+ stOff.innerText=customers.length-stOn.innerText;
+ let q=search.value.toLowerCase();
+ list.innerHTML=customers.map((c,i)=>({c,i})).filter(x=>(x.c.name+x.c.mobile+x.c.device).toLowerCase().includes(q))
+ .map(({c,i})=>`<div class="user"><span class="badge ${c.status==='ACTIVE'?'on':'off'}">${c.status}</span>
+ <b>${c.name}</b><div class="muted">📱 ${c.mobile}<br>🔑 ${c.key||''} &nbsp; Device: ${c.device}<br>
+ 📅 Khatam: ${c.expiry} &nbsp; 💰 Rs ${c.price||0}</div>
+ <div class="row"><button onclick="setStatus(${i},'ACTIVE')">✅ Activate</button>
+ <button class="red" onclick="setStatus(${i},'DEACTIVE')">⛔ Deactivate</button></div>
+ <div class="row"><button class="orange" onclick="renew(${i})">Validity Badhao</button>
+ <button class="blue" onclick="resetDevice(${i})">Device Reset</button>
+ <button class="grey" onclick="del(${i})">Hatao</button></div></div>`).join('')
+ ||'<p class="muted">Koi customer nahi hai</p>'}
+</script></body></html>
