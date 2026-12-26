@@ -7,9 +7,10 @@ android {
         applicationId 'com.adv.simmsgadmin'
         minSdk 21
         targetSdk 34
-        versionCode 17
-        versionName '17.0'
+        versionCode 16
+        versionName '16.0'
         buildConfigField "String", "GIST_ID", "\"" + (System.getenv("GIST_ID") ?: "") + "\""
+        buildConfigField "String", "ADMIN_TOKEN", "\"" + (System.getenv("ADMIN_TOKEN") ?: "") + "\""
     }
     signingConfigs {
         release {

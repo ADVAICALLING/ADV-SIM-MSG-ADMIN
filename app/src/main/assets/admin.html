@@ -20,9 +20,8 @@ button{width:100%;padding:15px;border:0;border-radius:13px;color:#fff;font-size:
 </style></head><body>
 <div id="pinBox" style="position:fixed;inset:0;background:#eef4f8;z-index:99;padding:24px">
 <div class="card" style="margin-top:60px;text-align:center"><h3>🔐 ADV SIM MSG ADMIN</h3>
-<p class="muted">Admin PIN aur GitHub token daalein</p><input id="pinIn" type="password" inputmode="numeric" placeholder="Admin PIN">
-<input id="tokenIn" type="password" autocomplete="off" placeholder="GitHub Personal Access Token (gist permission)">
-<button onclick="checkPin()">Kholo</button><p class="muted">Token APK me save nahi hota. App band karne par dobara daalna hoga.</p></div></div>
+<p class="muted">Admin PIN daalo</p><input id="pinIn" type="password" inputmode="numeric" placeholder="PIN">
+<button onclick="checkPin()">Kholo</button></div></div>
 <div class="top"><h1>ADV SIM MSG ADMIN</h1><p>ADV SUPER FAST ADVERTISEMENT COMPANY</p></div>
 <div class="stats"><div class="stat"><b id="stTotal">0</b><span>Total</span></div>
 <div class="stat"><b id="stOn" style="color:#12994a">0</b><span>Active</span></div>
@@ -47,42 +46,39 @@ button{width:100%;padding:15px;border:0;border-radius:13px;color:#fff;font-size:
 <button class="blue" onclick="load()">🔄 Dobara Load Karo</button><div id="list"></div></div>
 <script>
 let cfg={gist:'',token:'',pin:'1234'};try{cfg=JSON.parse(Android.getConfig())}catch(e){}
-function esc(v){return String(v==null?'':v).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]})}
 let customers=[],notice=null;
-function checkPin(){if(pinIn.value!==cfg.pin){alert('Galat PIN');return}cfg.token=tokenIn.value.trim();if(!cfg.token){alert('GitHub token daalna zaroori hai');return}pinIn.value='';tokenIn.value='';pinBox.style.display='none';load()}
+function checkPin(){if(pinIn.value===cfg.pin){pinBox.style.display='none';load()}else alert('Galat PIN')}
 function show(t,ok){msg.style.display='block';msg.innerText=t;msg.style.color=ok?'#12994a':'#c62828'}
-function expiry(days){let d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+Number(days));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function expiry(days){let d=new Date();d.setDate(d.getDate()+ +days);return d.toISOString().slice(0,10)}
 async function load(){
  if(!cfg.gist)return show('❌ Gist ID nahi mili. GitHub Secret me GIST_ID dala hai kya, check karo',0);
- try{let r=await fetch('https://api.github.com/gists/'+encodeURIComponent(cfg.gist)+'?t='+Date.now());
-  if(!r.ok)throw new Error('GitHub HTTP '+r.status);let j=await r.json();if(!j.files||!j.files['licence.json'])throw new Error('licence.json file nahi mili');let reg=JSON.parse(j.files['licence.json'].content);customers=Array.isArray(reg.customers)?reg.customers:[];notice=reg.notice||null;
+ try{let r=await fetch('https://api.github.com/gists/'+cfg.gist+'?t='+Date.now());
+  let j=await r.json();let reg=JSON.parse(j.files['licence.json'].content);customers=reg.customers||[];notice=reg.notice||null;
   render();show('✅ Register load ho gaya',1);
  }catch(e){show('❌ Load nahi hua: '+e.message,0)}}
 async function save(){
- if(!cfg.token)return show('❌ GitHub token enter nahi hua. App kholte waqt token daalein',0);
- try{let r=await fetch('https://api.github.com/gists/'+encodeURIComponent(cfg.gist),{method:'PATCH',
+ if(!cfg.token)return show('❌ Token nahi mila. Admin repo ke Secret me ADMIN_TOKEN dala hai kya',0);
+ try{let r=await fetch('https://api.github.com/gists/'+cfg.gist,{method:'PATCH',
   headers:{'Authorization':'Bearer '+cfg.token,'Content-Type':'application/json'},
   body:JSON.stringify({files:{'licence.json':{content:JSON.stringify({customers,notice},null,2)}}})});
-  if(!r.ok){let detail='';try{detail=(await r.json()).message||''}catch(e){}throw new Error(r.status==401?'Token galat hai':r.status==403?'Token me gist permission nahi hai':r.status==404?'Gist nahi mila, GIST_ID galat hai':'GitHub '+r.status+' '+detail);}
-  render();show('✅ Save ho gaya. Customer app agle licence check me update dekhega.',1);return true;
+  if(!r.ok)throw new Error(r.status==401?'Token galat hai':r.status==403?'Token me gist wali permission nahi hai':r.status==404?'Gist nahi mila, GIST_ID galat hai':'GitHub ne mana kiya '+r.status);
+  render();show('✅ Save ho gaya, customer ko 20 second me mil jayega',1);return true;
  }catch(e){show('❌ Save nahi hua: '+e.message,0);return false}}
 async function sendNotice(){let t=noticeTxt.value.trim();if(!t)return alert('Pehle update likho');
  notice={id:''+Date.now(),text:t};if(await save()){noticeTxt.value='';show('✅ Notification bhej diya, sab customer ko sound ke sath milega',1)}}
 async function addCustomer(){
  let name=fName.value.trim(),mobile=fMobile.value.replace(/\D/g,'').slice(-10),device=fDevice.value.trim().toUpperCase();
- if(!name||mobile.length!==10||!device)return alert('Naam, 10 ank ka mobile aur Device Code teeno bharo');
- if(!/^ADV-[A-Z0-9-]{4,20}$/.test(device))return alert('Device Code ka format ADV-XXXXXX hona chahiye');
- let old=customers.find(c=>String(c.device||'').toUpperCase()===device);
- let duplicateMobile=customers.find(c=>String(c.mobile||'')===mobile&&String(c.device||'').toUpperCase()!==device);if(duplicateMobile&&!confirm('Ye mobile number kisi aur device par registered hai. Phir bhi continue karein?'))return;
+ if(!name||mobile.length<10||!device)return alert('Naam, sahi mobile aur Device Code teeno bharo');
+ let old=customers.find(c=>c.device===device);
  if(old){old.name=name;old.mobile=mobile;old.status='ACTIVE';old.expiry=expiry(fDays.value);old.price=fPrice.value}
  else customers.unshift({name,mobile,device,key:'ADV-'+Math.random().toString(36).slice(2,8).toUpperCase(),
   status:'ACTIVE',expiry:expiry(fDays.value),price:fPrice.value,limit:200});
  if(await save()){fName.value=fMobile.value=fDevice.value=fPrice.value=''}}
 async function setStatus(i,s){customers[i].status=s;await save()}
-async function renew(i){let d=prompt('Kitne din badhau? 30 / 60 / 365','30');if(!d)return;if(!/^\d+$/.test(d)||Number(d)<1||Number(d)>3650)return alert('1 se 3650 din ke beech likhein');
- let base=new Date(Math.max(Date.now(),new Date((customers[i].expiry||'1970-01-01')+'T12:00:00').getTime()));base.setDate(base.getDate()+Number(d));customers[i].expiry=base.getFullYear()+'-'+String(base.getMonth()+1).padStart(2,'0')+'-'+String(base.getDate()).padStart(2,'0');customers[i].status='ACTIVE';await save()}
+async function renew(i){let d=prompt('Kitne din badhau? 30 / 60 / 365','30');if(!d)return;
+ customers[i].expiry=expiry(d);customers[i].status='ACTIVE';await save()}
 async function resetDevice(i){let d=prompt('Naya Device Code daalo');if(!d)return;
- d=d.trim().toUpperCase();if(!/^ADV-[A-Z0-9-]{4,20}$/.test(d))return alert('Sahi ADV Device Code daalein');if(customers.some((c,j)=>j!==i&&String(c.device||'').toUpperCase()===d))return alert('Ye Device Code pehle se registered hai');customers[i].device=d;await save()}
+ customers[i].device=d.trim().toUpperCase();await save()}
 async function del(i){if(confirm(customers[i].name+' ko hata du?')){customers.splice(i,1);await save()}}
 function render(){
  stTotal.innerText=customers.length;
@@ -90,9 +86,9 @@ function render(){
  stOff.innerText=customers.length-stOn.innerText;
  let q=search.value.toLowerCase();
  list.innerHTML=customers.map((c,i)=>({c,i})).filter(x=>(x.c.name+x.c.mobile+x.c.device).toLowerCase().includes(q))
- .map(({c,i})=>`<div class="user"><span class="badge ${c.status==='ACTIVE'?'on':'off'}">${esc(c.status)}</span>
- <b>${esc(c.name)}</b><div class="muted">📱 ${esc(c.mobile)}<br>🔑 ${esc(c.key||'')} &nbsp; Device: ${esc(c.device)}<br>
- 📅 Khatam: ${esc(c.expiry)} &nbsp; 💰 Rs ${esc(c.price||0)}</div>
+ .map(({c,i})=>`<div class="user"><span class="badge ${c.status==='ACTIVE'?'on':'off'}">${c.status}</span>
+ <b>${c.name}</b><div class="muted">📱 ${c.mobile}<br>🔑 ${c.key||''} &nbsp; Device: ${c.device}<br>
+ 📅 Khatam: ${c.expiry} &nbsp; 💰 Rs ${c.price||0}</div>
  <div class="row"><button onclick="setStatus(${i},'ACTIVE')">✅ Activate</button>
  <button class="red" onclick="setStatus(${i},'DEACTIVE')">⛔ Deactivate</button></div>
  <div class="row"><button class="orange" onclick="renew(${i})">Validity Badhao</button>
