@@ -1,0 +1,4 @@
+ADV SIM MSG ADMIN PROFESSIONAL – UI FEEDBACK UPDATE
+- Enabled WebView JavaScript alert/confirm dialogs so admin feedback and confirmation prompts appear.
+- Existing Admin UI and Gist customer registry/notice workflow retained.
+- Admin notice is saved to licence.json and picked up by customer apps during their periodic licence check.

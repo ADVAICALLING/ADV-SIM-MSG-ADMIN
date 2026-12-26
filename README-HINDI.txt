@@ -1,45 +1,58 @@
-ADV SIM MSG - PURA PROCESS (Miss Call wala hi system, Pastebin bilkul nahi)
+ADV SIM MSG PROFESSIONAL UPDATE - V17 / V26
+============================================
 
-KAISE KAAM KARTA HAI
-Admin App --likhta hai--> GitHub Register (licence.json) <--padhta hai-- Customer App
-Token sirf Admin ke paas hai, isliye sirf Admin likh sakta hai. Customer sirf padhta hai.
-Customer app har 20 second me register padhta hai. Device Code match + ACTIVE + date bachi hai to app chalta hai.
-Ek Device Code = ek mobile. Dusre mobile me nahi chalega.
+IS UPDATE ME KYA FIX HUA
+- SIM selection ab Android ke actual SIM SLOT (SIM 1 / SIM 2) se map hota hai; active SIM list ke order par depend nahi karta.
+- SIM 1 aur SIM 2 ki daily limit alag-alag save hoti hai. Ek limit badalne se doosri limit overwrite nahi hoti.
+- Dono SIM mode sirf maujood/active SIM slots ko use karta hai.
+- Settings Save par real save result check hota hai; invalid limit/delay par error aata hai.
+- SMS report ab Android ke SMS-sent callback ka wait karti hai. Operator/network failure ko Safal nahi bataya jayega. Ye delivery receipt nahi hai; sirf handset/operator send confirmation hai.
+- Queue, report, limits aur delay local app data me save hote hain. Restart ke baad pending queue app dobara kholne par resume ho sakti hai.
+- Customer app me consent checkbox ab pehle se checked nahi hota.
+- Contacts/SMS queue ka Android cloud backup band kiya gaya hai.
+- Admin HTML me customer fields escape kiye gaye hain; date expiry local timezone se banti hai.
+- GitHub token ab Admin APK ke andar build nahi hota. Admin app kholte waqt PIN aur GitHub token manually daalna hota hai. Token app session ke JavaScript memory me rahta hai, localStorage me save nahi hota; app band karne par phir daalna hoga.
 
-ONE TIME SETUP - SAB GITHUB PAR, APP ME KUCH NAHI DALNA
-1. gist.github.com kholo. Filename: licence.json  Andar likho: {"customers":[]}
-   Create public gist dabao. Address me jo lamba hissa hai wahi GIST ID hai, note kar lo.
-2. Token banao: Photo -> Settings -> Developer settings -> Personal access tokens
-   -> Tokens (classic) -> Generate new token. Expiration: No expiration.
-   Sirf "gist" par tick karo. Generate. ghp_ wala token copy kar lo, kisi ko mat bhejna.
-3. Do repo banao, dono Public: ADV-SIM-MSG aur ADV-SIM-MSG-ADMIN
-4. Secret dalo:
-   - Customer repo ADV-SIM-MSG me: Settings -> Secrets and variables -> Actions
-     -> New repository secret. Name: GIST_ID   Secret: apni Gist ID
-   - Admin repo ADV-SIM-MSG-ADMIN me do secret:
-     Name: GIST_ID       Secret: wahi Gist ID
-     Name: ADMIN_TOKEN   Secret: ghp_ wala token
-   Token customer wale repo me bilkul mat dalo.
-5. Code upload: ZIP extract karke saari file repo ke root par dalo.
-   app, .github, build.gradle seedha dikhne chahiye, folder ke andar band nahi.
-   .github folder upload na ho to Add file -> Create new file ->
-   naam .github/workflows/build.yml likh kar ZIP wali build.yml ka text paste karo.
-6. APK banao: Actions -> Build APK -> Run workflow. Hara tick aaye to
-   build khol kar neeche Artifacts se APK download karo.
-7. Install: Purana app delete karke naya install karo.
-   "Install anyway" aaye to wahi dabao, Play Protect band mat karo.
+GITHUB SETUP
+1. Dono ZIP alag-alag extract karein. Dono repo ke root me app/, .github/, build.gradle, settings.gradle dikhne chahiye.
+2. GitHub par do repositories rakhein:
+   - Customer repo: ADV-SIM-MSG
+   - Admin repo: ADV-SIM-MSG-ADMIN
+3. GitHub Gist me licence.json file banayein. Starting content:
+   {"customers": []}
+   Gist ID copy karein.
+4. Customer repository -> Settings -> Secrets and variables -> Actions -> New repository secret:
+   Name: GIST_ID
+   Value: aapki Gist ID
+5. Admin repository me bhi ek secret banayein:
+   Name: GIST_ID
+   Value: wahi Gist ID
+   ADMIN_TOKEN secret ab build ke liye zaroori nahi hai.
+6. ZIP ke andar ka content repository ke root me upload karein (outer folder ke andar nested na ho).
+7. Actions -> Build APK -> Run workflow. Successful run ke Artifacts se APK download karein.
+8. Admin app kholte waqt PIN 1234 (abhi default) aur GitHub Personal Access Token daalein. Token me sirf gist access permission honi chahiye. Token kisi ko share na karein.
+9. Customer app ko internet aur SMS/Phone permissions allow karein. SIM list dekhne ke liye Phone permission zaroori hai; contact import ke liye Contacts permission allow karein.
 
-ROZ KA KAAM
-Customer app kholega, Device Code dikhega, WhatsApp se tumhe bhejega.
-Admin app kholo, PIN 1234 hai. Naam, mobile, Device Code, validity
-(1 Mahina / 2 Mahina / 1 Saal), price dal kar Activate dabao.
-"Save ho gaya" aaye to ho gaya. Customer ka app 20 second me khul jayega.
-Band karna ho to Deactivate. Date khatam par apne aap band.
-Mobile badle to Device Reset karke naya code dalo.
+CUSTOMER APP TEST CHECKLIST
+- Pehle ek test number aur chhota message use karein; recipients ki permission/consent ke bina promotional SMS na bhejein.
+- Settings me SIM 1 limit 25, SIM 2 limit 0 set karke save karein; app band karke kholkar verify karein ki values 25 / 0 hi hain.
+- Phir SIM 1 choose karke test karein. SIM 2 ke liye ulta test karein.
+- Dual SIM phone me SIM slot labels aur operator selection phone ke SIM settings se verify karein.
+- Ek SMS ke baad Report me Safal/Fail status dekhein. Status 'sent to operator' hai, recipient delivery guarantee nahi.
+- Battery saver/background restrictions kuch phones par queue ko rok sakte hain. Pending queue resume ke liye app dobara kholna pad sakta hai.
 
-GALTI HO TO
-- "Gist ID nahi mili" = us repo ke Secret me GIST_ID nahi dala, ya dalne ke baad APK dobara nahi banaya
-- "Token nahi mila" = Admin repo me ADMIN_TOKEN secret nahi hai
-- Save nahi hua 401/404 = token galat hai ya gist par tick nahi kiya tha
-- Deactivate ke baad bhi chal raha = customer ke mobile me internet chalu karke 20 second ruko
-- Secret dalne ke baad hamesha naya APK banao, purane APK me secret nahi jata
+IMPORTANT SECURITY / RELEASE LIMITS
+- GitHub Gist PUBLIC hai. Isliye licence.json me customer names, phone numbers, payment details ya koi personal/sensitive data na rakhein. Is current design me customer record Gist se public-read hota hai. Commercial release se pehle private authenticated backend/API banana zaroori hai.
+- Admin PIN 1234 sirf basic local screen lock hai, strong server authentication nahi. Release se pehle Config.java me PIN badlein; APK reverse engineering se local PIN recover ho sakta hai.
+- ZIP me purana adv.keystore aur build.gradle signing password maujood hai. Is signing key ko secure commercial release ke liye compromised samjhein. Naya private keystore banakar GitHub Secrets se signing configure karein; keystore/password ko public repository me upload na karein. Existing signed app ko update karne ke liye signing key badalne par app update install nahi hoga; migration plan chahiye.
+- SMS send permission aur bulk messaging par Google Play / carrier / TRAI rules lagu hote hain. Sirf opted-in recipients ko message bhejein, sender identity aur opt-out process rakhein, aur local telecom rules follow karein.
+- Ye ZIP source-level fixes ke saath diya ja raha hai; actual devices, operators, Android versions aur GitHub Actions par APK build/run test is session me nahi hua. Release se pehle real dual-SIM testing zaroor karein.
+
+TROUBLESHOOTING
+- Gist ID missing: respective repo ke Actions Secret me GIST_ID check karein, phir APK rebuild karein.
+- Admin save 401: GitHub token invalid/expired ho sakta hai.
+- Admin save 403: token me gist permission check karein.
+- Admin save 404: Gist ID verify karein.
+- SIM not active: Android Settings me SIM enabled hai aur app ko Phone permission mili hai ya nahi check karein.
+- SMS fail: SMS pack/balance, network, default SMS capability, SIM status aur carrier restrictions check karein.
+- Daily limit 0: us SIM se campaign nahi chalega; Settings me valid limit set karein.
